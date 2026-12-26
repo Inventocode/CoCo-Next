@@ -92,11 +92,12 @@ function needsProxy(url: URL): boolean {
 }
 
 function rewriteURL(url: URL): URL {
+    if (url.href.startsWith("https://coco.codemao.cn/http-widget-proxy/")) {
+        url.protocol = location.protocol
+        url.host = location.host
+        return url
+    }
     if (location.hostname.endsWith(".ccwidget.top")) {
-        if (url.href.startsWith("https://coco.codemao.cn/http-widget-proxy/")) {
-            url.host = "next.slightning.site"
-            return url
-        }
         if (/wss?:/.test(url.protocol)) {
             return new URL(url.protocol + "//ws.next.slightning.site/" + url.href.replace(/wss?:\/\//, ""))
         }
@@ -104,15 +105,13 @@ function rewriteURL(url: URL): URL {
         newURL.searchParams.set("__proxy_url__", url.href)
         return newURL
     }
-    if (!url.href.startsWith("https://coco.codemao.cn/http-widget-proxy/")) {
-        // 由于在旧版浏览器中不支持正则断言/环视，这里只好把代码写得复杂了一些
-        url.pathname = "/proxy/" + url.origin
-            .replace(/^http:\/\/dev-/, "http://")
-            .replace(/^https:\/\/dev-/, "https://")
-            .replace(/^http:\/\/backend-dev/, "http://api")
-            .replace(/^https:\/\/backend-dev/, "https://api")
-            + url.pathname
-    }
+    // 由于在旧版浏览器中不支持正则断言/环视，这里只好把代码写得复杂了一些
+    url.pathname = "/proxy/" + url.origin
+        .replace(/^http:\/\/dev-/, "http://")
+        .replace(/^https:\/\/dev-/, "https://")
+        .replace(/^http:\/\/backend-dev/, "http://api")
+        .replace(/^https:\/\/backend-dev/, "https://api")
+        + url.pathname
     if (location.protocol == "http:") {
         if (url.protocol == "https:") {
             url.protocol = "http:"
