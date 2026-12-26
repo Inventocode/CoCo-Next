@@ -98,8 +98,8 @@ export class PluginManager {
         return info
     }
 
-    public async loadPlugin(this: this, packageName: string, reload: boolean = false): Promise<void> {
-        if (Object.hasOwn(this.loader, packageName) && !reload) {
+    public async loadPlugin(this: this, packageName: string): Promise<void> {
+        if (Object.hasOwn(this.loader, packageName)) {
             return
         }
         await (await this.getPluginLoader(packageName)).load()
@@ -242,6 +242,22 @@ export class PluginManager {
         this.changed.emit()
         pluginStorage.remove(packageName)
         await assets?.clean?.()
+    }
+
+    public async reloadPlugin(this: this, packageName: string) {
+        if (Object.hasOwn(this.loader, packageName)) {
+            REGISTRATIONS.Clean.getRecordSync()[packageName]?.()
+            delete this.loader[packageName]
+        }
+        for (const registration of Object.values(REGISTRATIONS)) {
+            ;(registration as any).unregister(packageName)
+        }
+        this.loadPlugin(packageName)
+    }
+
+    public async hasPlugin(this: this, packageName: string): Promise<boolean> {
+        await this.loadingPromise
+        return this.hasPluginSync(packageName)
     }
 
     public hasPluginSync(this: this, packageName: string): boolean {

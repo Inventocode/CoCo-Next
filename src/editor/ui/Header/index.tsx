@@ -627,14 +627,11 @@ export const Header = React.memo(({ children }: { children: JSX.Element }) => {
     if (fileList && fileList.length > 0) {
       const file = fileList[0]!
       try {
-        const { title } = await LoadCustomWidget.importCostumeWidgetFromBlob(file, false, loaderName)
-        dispatch(CommonActions.showCommonToastInfoAction({
-          message: formatMessage({
-            id: "HeaderDropdown.importExtensionSuccess"
-          }, {
-            title: title
-          }),
-          type: "info"
+        const types = await LoadCustomWidget.importCostumeWidgetFromBlob(file, false, loaderName)
+        const title = "previewAreaWidgetTitle" in types ? types.previewAreaWidgetTitle : types.title
+        dispatch(showCommonToastInfoAction({
+          type: "info",
+          message: formatMessage({ id: "HeaderDropdown.importExtensionSuccess" }, { title })
         }))
       } catch (error) {
         console.error(error)

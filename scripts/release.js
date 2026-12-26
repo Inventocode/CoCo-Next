@@ -1,4 +1,5 @@
 const { promises: fs } = require("fs")
+const path = require("path")
 const { spawn } = require("child_process")
 const AdmZip = require("adm-zip")
 
@@ -6,13 +7,15 @@ const packageInfo = require("../package.json")
 
 const dist = "dist/coco.codemao.cn"
 
-const defaultSource = "dist/default"
-const defaultDist = `dist/coco-next-dist-v${packageInfo.version}.zip`
-const defaultMap = `dist/coco-next-source-map-v${packageInfo.version}.zip`
+const baseDir = `dist/versions/${packageInfo.version}`
 
-const compatibleSource = "dist/compatible"
-const compatibleDist = `dist/coco-next-dist-compatible-v${packageInfo.version}.zip`
-const compatibleMap = `dist/coco-next-source-map-compatible-v${packageInfo.version}.zip`
+const defaultSource = path.resolve(baseDir, "default")
+const defaultDist = path.resolve(baseDir, `coco-next-dist-v${packageInfo.version}.zip`)
+const defaultMap = path.resolve(baseDir, `coco-next-source-map-v${packageInfo.version}.zip`)
+
+const compatibleSource = path.resolve(baseDir, "compatible")
+const compatibleDist = path.resolve(baseDir, `coco-next-dist-compatible-v${packageInfo.version}.zip`)
+const compatibleMap = path.resolve(baseDir, `coco-next-source-map-compatible-v${packageInfo.version}.zip`)
 
 async function main() {
     await build()
@@ -20,6 +23,8 @@ async function main() {
 }
 
 async function build() {
+
+    await fs.mkdir(baseDir, { recursive: true })
 
     await fs.rm(defaultSource, { recursive: true, force: true })
     await exec("npm run build")

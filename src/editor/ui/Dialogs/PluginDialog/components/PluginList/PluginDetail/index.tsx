@@ -12,6 +12,23 @@ export interface IPluginDetailProps {
     shop?: string
 }
 
+const STYLE = `
+    th, td {
+        border: solid 1px gray;
+        padding: 4px 8px;
+    }
+    table {
+        border-collapse: collapse;
+    }
+    code {
+        background-color: #EEE;
+        padding-inline: 4px;
+        border-radius: 4px;
+        display: inline-block;
+        margin-block: 4px;
+    }
+`
+
 export const PluginDetail = memo(({ info, asset, shop }: IPluginDetailProps) => {
 
     const dispatch = useDispatch()
@@ -53,7 +70,7 @@ export const PluginDetail = memo(({ info, asset, shop }: IPluginDetailProps) => 
                 const html = linkRenderer.call(renderer, tokens)
                 return html.replace(/^<a /, `<a target="_blank" `)
             }
-            setReadme(await marked.parse(readmeText, { renderer }))
+            setReadme(await marked.parse(readmeText, { renderer }) + `<style>${STYLE}</style>`)
         } catch (error) {
             console.error(error)
             const message = error instanceof Error ? error.message : JSON.stringify(error)
@@ -89,6 +106,9 @@ export const PluginDetail = memo(({ info, asset, shop }: IPluginDetailProps) => 
                         }))
                     }}>
                         {formatMessage({ id: "PluginDetail.remove" })}
+                    </button>}
+                    {installed && <button onClick={() => { pluginManager.reloadPlugin(info.packageName) }}>
+                        {formatMessage({ id: "PluginDetail.reload" })}
                     </button>}
                     {/* <button>禁用</button> */}
                     {!installed && !installing && shop !== undefined && <button onClick={handleInstall}>

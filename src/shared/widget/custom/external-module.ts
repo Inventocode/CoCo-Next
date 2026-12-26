@@ -16,7 +16,7 @@ export function callInternalLoadersMethod(type: string, key: string, ...args: un
   if (loader === undefined) {
     throw new Error(`找不到控件 ${type} 的加载器`)
   }
-  ;(loader as any)[key](...args)
+  return (loader as any)[key](...args)
 }
 
 var HTTP = {}

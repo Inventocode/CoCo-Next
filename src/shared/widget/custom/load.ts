@@ -464,7 +464,7 @@ function toInternalWidget(types: types.Types, widget: types.Widget): Internal.Wi
     type,
     icon,
     title: contentTextField ? "" : b,
-    contentTextField: contentTextField,
+    contentTextField,
     hasAnyWidget: !!types.hasAnyWidget,
     previewAreaWidgetTitle: b,
     component: widget,
@@ -659,13 +659,26 @@ export async function loadCustomWidget(
   if ("blockConfig" in widgetTypes) {
     const { blockConfig } = widgetTypes
     blockConfig.type = Type.standardize(blockConfig.type, isFromWidgetShop)
-    const { category } = blockConfig
+    const { category, getTemplate } = blockConfig
     category.blocks = Type.standardize(blockConfig.type, isFromWidgetShop)
+    blockConfig.getTemplate = function (widgetId: string) {
+      const xmls = getTemplate(widgetId)
+      return xmls.map((xmlString) => {
+        const xml = new DOMParser().parseFromString(xmlString, "text/xml")
+        const { documentElement } = xml
+        if (documentElement.hasAttribute("type")) {
+          documentElement.setAttribute("type", `plugin__${loaderName}__${documentElement.getAttribute("type")}`)
+        }
+        return documentElement.outerHTML
+      })
+    }
+    blockConfig.topBlocks = blockConfig.topBlocks.map(block => `plugin__${loaderName}__${block}`)
     // 为防止通过 getter 绕过检查，这里把 `blockDeclareGroup` 复制了一份。
     const blockDeclareGroup = Object.assign({}, blockConfig.blockDeclareGroup)
     if (
       blockDeclareGroup.setBlockGroupSnippet !== undefined &&
-      !blockSnippetSettersForPlugin.has(blockDeclareGroup.setBlockGroupSnippet)) {
+      !blockSnippetSettersForPlugin.has(blockDeclareGroup.setBlockGroupSnippet)
+    ) {
         throw new Error("出于安全考虑，由插件提供的内置控件只能通过 createBlockSnippetSetter 创建代码生成器")
       }
     setBlockGroup(Blink, Module_118.a, blockDeclareGroup)
@@ -778,7 +791,7 @@ function z(e, t) {
  * @param isFromWidgetShop 控件是否来自控件商城
  * @returns 控件的类型定义
  */
-async function importCustomWidget(code: string, isFromWidgetShop: boolean): Promise<types.Types> {
+async function importCustomWidget(code: string, isFromWidgetShop: boolean): Promise<types.Types | Internal.Widget> {
   try {
     const { types, widget } = await loadCustomWidget(code, isFromWidgetShop, defaultRequire)
     return new Promise((resolve, reject): void => {
@@ -823,7 +836,7 @@ export async function importCostumeWidgetFromBlob(
   blob: Blob,
   isFromWidgetShop: boolean,
   loaderName?: string
-): Promise<types.Types> {
+): Promise<types.Types | Internal.Widget> {
   let code: string = await new Promise((resolve, reject): void => {
     const fileReader = new FileReader()
     fileReader.readAsText(blob)

@@ -4,7 +4,7 @@ import { useIntl } from "react-intl"
 import classNames from "classnames"
 
 import { Dialog } from "../../../../shared/ui/components"
-import { closePluginDialogAction } from "../../../redux/common/actions"
+import { closePluginDialogAction, openConfirmDialogAction } from "../../../redux/common/actions"
 import styles from "./styles.module.css"
 import { InstalledPlugin } from "./InstalledPlugin"
 import { PluginShop } from "./PluginShop"
@@ -46,12 +46,30 @@ export const PluginDialog = memo(() => {
             return
         }
         const installPlugin = JSON.parse(installPluginString)
-        params.delete("installPlugin")
-        const url = new URL(location.href)
-        url.search = params.toString()
-        history.replaceState(null, "", url)
         const { packageName, shop } = installPlugin
-        pluginManager.ensureInstalled(packageName, shop)
+        ;(async () => {
+            if (!await pluginManager.hasPlugin(packageName)) {
+                try {
+                    await pluginManager.ensureInstalled(packageName, shop)
+                } catch (error) {
+                    console.error(error)
+                    const errorMessage = error instanceof Error ? error.message : JSON.stringify(error)
+                    dispatch(openConfirmDialogAction({
+                        title: formatMessage({ id: "PluginManager.installPluginFailed" }),
+                        content: errorMessage,
+                        cancelBtnVisible: false,
+                        onConfirm() { close() }
+                    }))
+                    return
+                }
+            }
+            const pluginInfo = await pluginManager.getPluginInfo(packageName)
+            dispatch(openConfirmDialogAction({
+                title: formatMessage({ id: "PluginManager.installPluginSuccess" }, { name: pluginInfo.name }),
+                cancelBtnVisible: false,
+                onConfirm() { close() }
+            }))
+        })()
     }, [])
 
     return <Dialog

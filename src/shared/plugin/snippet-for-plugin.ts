@@ -14,6 +14,7 @@
 
 import * as Type from "../widget/custom/type"
 import { BlockSnippetManager } from "../../editor/block/declare/manager/snippet"
+import { PluginLoader } from "./loader"
 
 export type IGenerateInfo = IParam | IMethodCall
 
@@ -28,6 +29,7 @@ export interface IMethodCall {
      * 要调用的位于加载器中的方法。
      */
     key: string
+    await?: boolean
     args: IMethodArgument[] | (() => Generator<IMethodArgument, void, boolean>)
 }
 
@@ -61,16 +63,16 @@ export interface IMethodStatementArgument extends IBaseMethodArgument {
 
 export const blockSnippetSettersForPlugin = new Set<(manager: BlockSnippetManager) => void>()
 
-export function createBlockSnippetSetter(type: string, infos: Record<string, IGenerateInfo>) {
+export function createBlockSnippetSetter(loader: PluginLoader, type: string, infos: Record<string, IGenerateInfo>) {
     type = Type.standardize(type, false)
     blockSnippetSettersForPlugin.add(setBlockGroupSnippet)
     return setBlockGroupSnippet
     function setBlockGroupSnippet(manager: BlockSnippetManager) {
         for (const [key, info] of Object.entries(infos)) {
-            manager.insertBlockSnippetGenerator(key, (workspaceJson, id): [string, number] => {
+            manager.insertBlockSnippetGenerator(loader.typeToScoped(key), (workspaceJson, id): [string, number] => {
                 switch (info.type) {
                     case "param":
-                        return ["_" + info.name.match(/[\d,a-z,A-Z,_,\$]/g)?.join(""), manager.ORDER_ATOMIC]
+                        return ["_" + loader.typeToScoped(info.name).match(/[\d,a-z,A-Z,_,\$]+/g)?.join("_"), manager.ORDER_ATOMIC]
                     case "method":
                         const args = [
                             JSON.stringify(type),
@@ -133,7 +135,11 @@ export function createBlockSnippetSetter(type: string, infos: Record<string, IGe
                             }
                             lastExist = true
                         }
-                        return [`CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_FUNCTION_CALL]
+                        if (info.await) {
+                            return [`await CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_NONE]
+                        } else {
+                            return [`CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_FUNCTION_CALL]
+                        }
                 }
             })
         }

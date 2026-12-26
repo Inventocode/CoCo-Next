@@ -20,6 +20,8 @@ export class PluginLoader {
 
     private readonly globals: Partial<Window & typeof globalThis>
 
+    private readonly scopedBlocks: Set<string>
+
     public constructor(
         private readonly packageName: string,
         private readonly assets: IPluginAssets,
@@ -33,9 +35,47 @@ export class PluginLoader {
         this.requireMap = {
             "@oldsquaw-coco-next/plugin-sdk": this.registrationModule,
             "@oldsquaw-coco-next/plugin-sdk/self": { assets },
-            "@oldsquaw-coco-next/plugin-sdk/blink": Blink,
+            "@oldsquaw-coco-next/plugin-sdk/blink": this.buildBlink(),
             "@oldsquaw-coco-next/plugin-sdk/blink/dist/core/di": BlinkDi
         }
+        this.scopedBlocks = new Set()
+    }
+
+    private buildGlobals(this: this): Partial<Window & typeof globalThis> {
+        const pluginConsole = createConsole({
+            interceptMessage: (message) => {
+                if (message.label !== undefined) {
+                    message.label = `[插件 ${this.packageName}] ${message.label}`
+                } else {
+                    message.data.unshift(`[插件 ${this.packageName}]`)
+                }
+                return message
+            }
+        })
+        const rewrite: Partial<typeof window> = { ...SAFE_GLOBALS, eval, console: pluginConsole }
+        const globals: Partial<typeof window> = incept({
+            object: window,
+            rewrite,
+            bypass: BYPASS_GLOBALS,
+            warn(p) { pluginConsole.warn(`已拦截禁用的功能 ${String(p)}`) }
+        })
+        if (this.permission === undefined) {
+            return globals
+        }
+        if (this.permission.network) {
+            Object.assign(rewrite, {
+                XMLHttpRequest, fetch, FormData, URLSearchParams,
+                document: incept({
+                    object: document,
+                    rewrite: {
+                        get cookie() { return document.cookie },
+                        set cookie(value) { document.cookie = value }
+                    },
+                    warn(p) { pluginConsole.warn(`已拦截禁用的功能 document.${String(p)}`) }
+                })
+            })
+        }
+        return globals
     }
 
     private buildRegistrationModule<
@@ -46,6 +86,81 @@ export class PluginLoader {
             result[registration.registerName] = registration.getRegister(this.packageName)
         }
         return result
+    }
+
+    private buildBlink(this: this) {
+        const loader = this
+        function append_shadow_input(original: (type: string, shadow: string, arg2?: string) => void, type: string, shadow: string, arg2?: string) {
+            const shadowXML = new DOMParser().parseFromString(shadow, "text/xml")
+            const { documentElement } = shadowXML
+            const shadowType = documentElement.getAttribute("type")
+            if (shadowType !== null) {
+                if (loader.scopedBlocks.has(shadowType)) {
+                    documentElement.setAttribute("type", loader.typeToScoped(shadowType))
+                }
+            }
+            return original.call(this, type, documentElement.outerHTML, arg2)
+        }
+        function modifyThis(originalThis: any) {
+            return new Proxy(originalThis, {
+                get(target, p, receiver) {
+                    if (p === "append_shadow_input") {
+                        return append_shadow_input.bind(originalThis, target[p])
+                    }
+                    return Reflect.get(target, p, receiver)
+                }
+            })
+        }
+        return {
+            Blink: {
+                mainWorkspace: {
+                    register_flyout_button(type: string, callback: () => any) {
+                        type = loader.typeToScoped(type)
+                        Blink.Blink.mainWorkspace.register_flyout_button(type, callback)
+                    }
+                },
+                di_container: Blink.Blink.di_container,
+                extensions: {
+                    register_mutator(type: string, mutator: any) {
+                        type = loader.typeToScoped(type)
+                        Blink.Blink.extensions.register_mutator(type, {
+                            updateShape_() {
+                                return mutator.updateShape_?.apply(modifyThis(this), arguments)
+                            },
+                            domToMutation() {
+                                return mutator.domToMutation?.apply(modifyThis(this), arguments)
+                            },
+                            mutationToDom() {
+                                return mutator.mutationToDom?.apply(modifyThis(this), arguments)
+                            }
+                        })
+                    }
+                },
+                Msg: Blink.Blink.Msg,
+                version: Blink.Blink.version,
+                define_blocks_with_json_array(jsonArray: any[]) {
+                    Blink.Blink.define_blocks_with_json_array(jsonArray.map(loader.blockDefinitionToScoped.bind(loader)))
+                },
+                define_block_with_object(type: string, block_obj: any) {
+                    loader.scopedBlocks.add(type)
+                    const scopedType = loader.typeToScoped(type)
+                    Blink.Blink.define_block_with_object(scopedType, block_obj)
+                }
+            }
+        }
+    }
+
+    private blockDefinitionToScoped(this: this, definition: any) {
+        this.scopedBlocks.add(definition.type)
+        definition.type = this.typeToScoped(definition.type)
+        if (definition.mutator) {
+            definition.mutator = this.typeToScoped(definition.mutator)
+        }
+        return definition
+    }
+
+    public typeToScoped(this: this, type: string) {
+        return `plugin__${this.packageName}__${type}`
     }
 
     public async load(this: this): Promise<void> {
@@ -74,7 +189,7 @@ export class PluginLoader {
         }
         const [sandbox, widgetMarkResolve] = this.createWidgetSandbox()
         ;(await sandbox.compile(code)).run({ require: require.bind(null, Object.assign({
-            "@oldsquaw-coco-next/plugin-sdk/internal-widget-loader": { register, createBlockSnippetSetter }
+            "@oldsquaw-coco-next/plugin-sdk/internal-widget-loader": { register, createBlockSnippetSetter: createBlockSnippetSetter.bind(null, this) }
         }, this.requireMap)) })
         return [result!, widgetMarkResolve]
     }
@@ -96,8 +211,7 @@ export class PluginLoader {
         const sandbox = createSandbox({ globals: incept({
             object: window,
             rewrite: {
-                ...(SAFE_GLOBALS as any),
-                ...this.globals,
+                ...(this.globals as any),
                 console: sandboxConsole,
                 document: incept({
                     object: document,
@@ -132,42 +246,6 @@ export class PluginLoader {
             warn(p) { sandboxConsole.warn(`已拦截禁用的功能 ${String(p)}`) }
         }) as any })
         return [sandbox, widgetMarkResolve!]
-    }
-
-    private buildGlobals(this: this): Partial<Window & typeof globalThis> {
-        const pluginConsole = createConsole({
-            interceptMessage: (message) => {
-                if (message.label !== undefined) {
-                    message.label = `[插件 ${this.packageName}] ${message.label}`
-                } else {
-                    message.data.unshift(`[插件 ${this.packageName}]`)
-                }
-                return message
-            }
-        })
-        const globals: Partial<typeof window> = incept({
-            object: window,
-            rewrite: { ...SAFE_GLOBALS, eval, console: pluginConsole },
-            bypass: BYPASS_GLOBALS,
-            warn(p) { pluginConsole.warn(`已拦截禁用的功能 ${String(p)}`) }
-        })
-        if (this.permission === undefined) {
-            return globals
-        }
-        if (this.permission.network) {
-            Object.assign(globals, {
-                XMLHttpRequest, fetch, FormData, URLSearchParams,
-                document: incept({
-                    object: document,
-                    rewrite: {
-                        get cookie() { return document.cookie },
-                        set cookie(value) { document.cookie = value }
-                    },
-                    warn(p) { pluginConsole.warn(`已拦截禁用的功能 document.${String(p)}`) }
-                })
-            })
-        }
-        return globals
     }
 }
 

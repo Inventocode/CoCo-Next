@@ -335,18 +335,18 @@ export function setBlockGroupSnippet(manager: BlockSnippetManager) {
     return Module_4.s("getVariableValue", [Module_4.o(o)])
   })
   // [CoCo Next] 定义 [临时列表 array_create] 的代码生成器
-  manager.insertBlockSnippetGenerator("array_create", function (t, n) {
-    for (var r = 0, o = "[";;) {
-      var i = e.valueToCode(t, n, "ITEM".concat(r), e.ORDER_FUNCTION_CALL);
-      if (!i) {
-        break;
+  manager.insertBlockSnippetGenerator("array_create", function (workspaceJson, id) {
+    let code = "["
+    for (let i = 0;; i++) {
+      const itemCode = manager.valueToCode(workspaceJson, id, `ITEM${i}`, manager.ORDER_FUNCTION_CALL)
+      if (!itemCode) {
+        break
       }
-      o += `${i},`
-      r++;
+      code += `${itemCode},`
     }
-    o += "]"
-    var s = t.blocks[n]
-    return Module_4.l(o, s, e, false, true)
+    code += "]"
+    const block = workspaceJson.blocks[id]
+    return Module_4.l(code, block, manager, false, true)
   })
   var t = function (t, n) {
     var r = Module_323.a(n)

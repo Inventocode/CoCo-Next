@@ -523,6 +523,7 @@ var u = Module_6.a(Module_6.a({}, {
   "PluginDetail.install": "安装",
   "PluginDetail.installing": "正在安装……",
   "PluginDetail.remove": "移除",
+  "PluginDetail.reload": "重新加载",
   "PluginDetail.readmeLoading": "加载中……",
   "PluginDetail.readmeLoadFailed": "加载失败：{message}",
   "PluginManager.loadFiled": "加载失败",
