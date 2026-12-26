@@ -197,7 +197,7 @@ export async function onRequest(context) {
             if (contentType !== null) {
                 responseHeaders.set("content-type", contentType.replace(/^text\/html/, "text/plain"))
             }
-            return response
+            return newResponse
         }
 
         // 如果没有目标 URL 参数，返回静态资源
