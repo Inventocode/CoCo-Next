@@ -179,8 +179,8 @@ export async function onRequest(context) {
             }
         } else if (url.pathname.startsWith("/http-widget-proxy/")) { // 处理 CoCo HTTP 客户端控件代理
             const parsedURL = url.pathname
-                    .replace(/^\/http-widget-proxy\/https@SEP@/, "https://")
-                    .replace(/^\/http-widget-proxy\/http@SEP@/, "http://")
+                    .replace(/^\/http-widget-proxy\/https(@SEP@|:\/\/)/, "https://")
+                    .replace(/^\/http-widget-proxy\/http(@SEP@|:\/\/)/, "http://")
                 + url.search + url.hash
             const requestHeaders = new Headers(request.headers)
             // 禁止携带 Cookie，以防止 Cookie 泄露
@@ -191,7 +191,8 @@ export async function onRequest(context) {
                 headers: requestHeaders,
                 body: request.body
             })
-            const { headers: responseHeaders } = response
+            const newResponse = new Response(response.body, response)
+            const { headers: responseHeaders } = newResponse
             const contentType = responseHeaders.get("content-type")
             if (contentType !== null) {
                 responseHeaders.set("content-type", contentType.replace(/^text\/html/, "text/plain"))

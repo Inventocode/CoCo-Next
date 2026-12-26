@@ -94,7 +94,7 @@ export async function onRequest(context) {
 
             const { headers: requestHeaders } = request
 
-            let origin = new URL(requestHeaders.get("Origin") ?? requestHeaders.get("Referer") ?? "", "https://next.ccwidget.top")
+            const origin = new URL(requestHeaders.get("origin") ?? requestHeaders.get("referer") ?? "", "https://next.ccwidget.top")
 
             // 来源域名检查
             if (!ALLOWED_ORIGIN_DOMAINS.includes(origin.hostname)) {
