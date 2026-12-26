@@ -95,6 +95,10 @@ function rewriteURL(url: URL): URL {
     if (url.href.startsWith("https://coco.codemao.cn/http-widget-proxy/")) {
         url.protocol = location.protocol
         url.host = location.host
+        // 有些平台不支持在路径中使用双斜杠（如 Cloudflare）
+        url.pathname = url.pathname
+            .replace(/^\/http-widget-proxy\/https:\/\//, "/http-widget-proxy/https@SEP@")
+            .replace(/^\/http-widget-proxy\/http:\/\//, "/http-widget-proxy/http@SEP@")
         return url
     }
     if (location.hostname.endsWith(".ccwidget.top")) {
