@@ -59,17 +59,25 @@ const config = {
                 context: "/http-widget-proxy/",
                 router(req) {
                     const proxyURL = new URL(new URL(req.url ?? "", "http://coco.localhost").pathname
-                        .replace(/^\/http-widget-proxy\/https@SEP@/, "https://")
-                        .replace(/^\/http-widget-proxy\/http@SEP@/, "http://"))
+                        .replace(/^\/http-widget-proxy\/https(@SEP@|:\/\/)/, "https://")
+                        .replace(/^\/http-widget-proxy\/http(@SEP@|:\/\/)/, "http://"))
                     return proxyURL.origin
                 },
                 pathRewrite(path) {
                     const proxyURL = new URL(path
-                        .replace(/^\/http-widget-proxy\/https@SEP@/, "https://")
-                        .replace(/^\/http-widget-proxy\/http@SEP@/, "http://"))
+                        .replace(/^\/http-widget-proxy\/https(@SEP@|:\/\/)/, "https://")
+                        .replace(/^\/http-widget-proxy\/http(@SEP@|:\/\/)/, "http://"))
                     return proxyURL.pathname + proxyURL.search + proxyURL.hash
                 },
-                changeOrigin: true
+                changeOrigin: true,
+                on: {
+                    proxyRes(response) {
+                        const { "content-type": contentType } = response.headers
+                        if (contentType != undefined) {
+                            response.headers["content-type"] = contentType.replace(/^text\/html/, "text/plain")
+                        }
+                    }
+                }
             }, {
                 context: "/docs/",
                 target: "https://next.ccwidget.top/",
