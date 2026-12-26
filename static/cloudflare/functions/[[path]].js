@@ -118,8 +118,8 @@ export async function onRequest(context) {
 
             // 构建新请求
             const newHeaders = new Headers(request.headers)
-            newHeaders.set("Origin", "https://coco.codemao.cn")
-            newHeaders.set("Referer", "https://coco.codemao.cn/")
+            newHeaders.set("origin", "https://coco.codemao.cn")
+            newHeaders.set("referer", "https://coco.codemao.cn/")
             newHeaders.delete("host")
 
             const newRequest = new Request(parsedTarget, {
@@ -178,19 +178,25 @@ export async function onRequest(context) {
                 return newResponse
             }
         } else if (url.pathname.startsWith("/http-widget-proxy/")) { // 处理 CoCo HTTP 客户端控件代理
-            let parsedURL = url.pathname
+            const parsedURL = url.pathname
                     .replace(/^\/http-widget-proxy\/https@SEP@/, "https://")
                     .replace(/^\/http-widget-proxy\/http@SEP@/, "http://")
                 + url.search + url.hash
-            let newHeaders = new Headers(request.headers)
+            const requestHeaders = new Headers(request.headers)
             // 禁止携带 Cookie，以防止 Cookie 泄露
-            newHeaders.delete("Cookie")
-            newHeaders.delete("host")
-            return fetch(parsedURL, {
+            requestHeaders.delete("cookie")
+            requestHeaders.delete("host")
+            const response = await fetch(parsedURL, {
                 method: request.method,
-                headers: newHeaders,
+                headers: requestHeaders,
                 body: request.body
             })
+            const { headers: responseHeaders } = response
+            const contentType = responseHeaders.get("content-type")
+            if (contentType !== null) {
+                responseHeaders.set("content-type", contentType.replace(/^text\/html/, "text/plain"))
+            }
+            return response
         }
 
         // 如果没有目标 URL 参数，返回静态资源

@@ -132,8 +132,8 @@ export async function onRequest(context) {
 
             // 构建新请求
             const newHeaders = new Headers(requestHeaders)
-            newHeaders.set("Origin", "https://coco.codemao.cn")
-            newHeaders.set("Referer", "https://coco.codemao.cn/")
+            newHeaders.set("origin", "https://coco.codemao.cn")
+            newHeaders.set("referer", "https://coco.codemao.cn/")
             newHeaders.delete("host")
             newHeaders.delete("accept-encoding")
 
