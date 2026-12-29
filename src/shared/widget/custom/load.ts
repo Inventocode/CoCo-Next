@@ -103,7 +103,7 @@ class InvisibleWidget implements types.InvisibleWidget {
 
 import * as Storage from "./storage"
 import { SafeExtensionFileStorage, UnsafeExtensionFileStorage } from "./storage"
-import { pluginManager, REGISTRATIONS } from "../../plugin"
+import { PluginLoader, pluginManager, REGISTRATIONS } from "../../plugin"
 import { CoCoWidgetLoaderConstructor } from "../../packages/plugin-sdk/src/widget-loader/coco"
 import { BaseWidgetLoaderTypes } from "../../packages/plugin-sdk/src"
 import { InternalWidgetLoaderConstructor } from "../../packages/plugin-sdk/src/widget-loader/internal"
@@ -576,6 +576,7 @@ export async function loadCustomWidget(
       React: typeof React_0
   ) => void | Promise<void>
   let widgetMarkResolve: ((value: string) => void) | null = null
+  let internalPluginLoader: PluginLoader | null = null
   if (loaderTypes === null) {
     widgetFunction = new Function("require", "exports", "InvisibleWidget", "VisibleWidget", "React", code).bind(window)
   } else if (!isInternal) {
@@ -585,7 +586,8 @@ export async function loadCustomWidget(
     widgetFunction = loader.run.bind(loader) as typeof widgetFunction
   } else {
     let loaderConstructor: InternalWidgetLoaderConstructor
-    ;[loaderConstructor, widgetMarkResolve] = await (await pluginManager.getPluginLoader(loaderName!)).loadInternalWidget()
+    internalPluginLoader = await pluginManager.getPluginLoader(loaderName!)
+    ;[loaderConstructor, widgetMarkResolve] = await internalPluginLoader.loadInternalWidget()
     widgetFunction = async (__require, exports, __InvisibleWidget, __VisibleWidget, React) => {
       const loader = new loaderConstructor(code)
       exports.types = await loader.run({ React })
@@ -617,7 +619,11 @@ export async function loadCustomWidget(
   await widgetFunction(widgetRequire, widgetExports, InvisibleWidget, VisibleWidget, React_0)
   const widgetTypes = widgetExports.types!
   const widgetWidget = widgetExports.widget!
-  widgetMarkResolve?.(widgetTypes.title !== undefined ? `[控件 ${widgetTypes.title}]` : "[未知控件]")
+  widgetMarkResolve?.(
+    widgetTypes.title !== undefined ?
+    `[控件 ${isInternal ? Language.format(Language.locale, widgetTypes.title) : widgetTypes.title}]` :
+    "[未知控件]"
+  )
   if ("properties" in widgetTypes && !widgetTypes.isInvisibleWidget) {
     if (!widgetTypes.properties.some(function (property: types.PropertyTypes): boolean {
       return "__opacity" === property.key
@@ -666,8 +672,14 @@ export async function loadCustomWidget(
       return xmls.map((xmlString) => {
         const xml = new DOMParser().parseFromString(xmlString, "text/xml")
         const { documentElement } = xml
-        if (documentElement.hasAttribute("type")) {
-          documentElement.setAttribute("type", `plugin__${loaderName}__${documentElement.getAttribute("type")}`)
+        if (documentElement.tagName.toLocaleLowerCase() === "label") {
+          if (documentElement.hasAttribute("type")) {
+            documentElement.setAttribute("type", internalPluginLoader!.idToScoped(documentElement.getAttribute("type")!))
+          }
+        } else {
+          if (documentElement.hasAttribute("type")) {
+            documentElement.setAttribute("type", internalPluginLoader!.typeToScoped(documentElement.getAttribute("type")!))
+          }
         }
         return documentElement.outerHTML
       })
@@ -705,10 +717,10 @@ export function registerCustomWidget(
 ): void {
   const { widget, types } = exports
   const { title, type } = types
+  const isInternal = widget.prototype instanceof InternalWidgetWrapper
   function registered(): void {
-    const isInternal = widget.prototype instanceof InternalWidgetWrapper
     if (!isInternal) {
-      Module_85.e(types)
+      Module_85.e(types as types.Types)
     }
     const internalWidget = isInternal ? types as Internal.Widget : toInternalWidget(types as types.Types, widget)
     Module_9.Nb(Module_9.j.EXTENSION, [internalWidget])
@@ -724,7 +736,7 @@ export function registerCustomWidget(
       onCancel,
       allowText: Language.format(Language.locale, "ExtensionWidget.overwrite")!.toString(),
       title: Language.format(Language.locale, "ExtensionWidget.dialogTitle", {
-        title,
+        title: isInternal ? Language.format(Language.locale, title) ?? title : title,
         type: unprefixedType
       })!.toString(),
       isDangerous: true

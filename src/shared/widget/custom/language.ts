@@ -34,7 +34,13 @@ export function extendWidgetMessages(types: Types) {
   Language.extend(localMessages)
 }
 
-export function extendCustomWidgetMessage(types: Types, localMessages: Record<Language.Language, Record<string, string>>) {
+/**
+ * [CoCo Next] 简化 types 类型定义
+ */
+export function extendCustomWidgetMessage(
+  types: { type: string, title: string }/* Types */,
+  localMessages: Record<Language.Language, Record<string, string>>
+) {
   for (const language in localMessages) {
     const messages = localMessages[language as Language.Language]
     const scopedMessages: Record<string, string> = {}

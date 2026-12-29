@@ -240,7 +240,8 @@ const WidgetListItem = memo(function (e) {
               className={styles.foldIcon}
             />}
           </span>}
-          {Shared_tools.X(e$icon) ? <img
+          {/* [CoCO Next] 添加对 data 链接的支持 */}
+          {/* Shared_tools.X(e$icon) */ !/^[a-z,-]+$/.test(e$icon) ? <img
             className={classNames(styles.widgetIcon, styles.widgetUrlIcon)}
             src={e$icon}
             alt={e$title}

@@ -1,11 +1,16 @@
 import { CoCoWidgetLoaderConstructor } from "../packages/plugin-sdk/src/widget-loader/coco"
-import { createBlockSnippetSetter, InternalWidgetLoaderConstructor } from "../packages/plugin-sdk/src/widget-loader/internal"
+import type { InternalWidgetLoaderConstructor } from "../packages/plugin-sdk/src/widget-loader/internal"
+import * as Language from "../ui/language"
 import * as Blink from "../packages/@crc/blink/src"
 import * as BlinkDi from "../packages/@crc/blink/src/core/di"
 import { createConsole, createSandbox, incept, ISandbox, SAFE_GLOBALS } from "../secure/sandbox"
 import { IPluginAssets } from "./assets"
 import { IPluginRegistration, REGISTRATIONS } from "./registration"
 import { IPluginPermission } from "./interfaces"
+import { addLines, ILine, lineTemplate } from "../../editor/widget/template"
+import { createBlockSnippetSetter } from "./snippet-for-plugin"
+import { extendCustomWidgetMessage, getWidgetNameLanguageId } from "../widget/custom/language"
+import { EditorConsole } from "../player/console"
 
 function require(requireMap: Record<string, any>, id: string): any {
     return requireMap[id]
@@ -90,7 +95,7 @@ export class PluginLoader {
 
     private buildBlink(this: this) {
         const loader = this
-        function append_shadow_input(original: (type: string, shadow: string, arg2?: string) => void, type: string, shadow: string, arg2?: string) {
+        function append_shadow_input(this: unknown, original: (type: string, shadow: string, arg2?: string) => void, type: string, shadow: string, arg2?: string) {
             const shadowXML = new DOMParser().parseFromString(shadow, "text/xml")
             const { documentElement } = shadowXML
             const shadowType = documentElement.getAttribute("type")
@@ -160,7 +165,13 @@ export class PluginLoader {
     }
 
     public typeToScoped(this: this, type: string) {
-        return `plugin__${this.packageName}__${type}`
+        const scope = `plugin__${this.packageName}__`
+        return type.includes(scope) ? type : (scope + type)
+    }
+
+    public idToScoped(this: this, type: string) {
+        const scope = `plugin__${this.packageName.replace(/@/g, "").replace(/\//g, "__")}__`
+        return type.includes(scope) ? type : (scope + type)
     }
 
     public async load(this: this): Promise<void> {
@@ -188,9 +199,25 @@ export class PluginLoader {
             result = value
         }
         const [sandbox, widgetMarkResolve] = this.createWidgetSandbox()
-        ;(await sandbox.compile(code)).run({ require: require.bind(null, Object.assign({
-            "@oldsquaw-coco-next/plugin-sdk/internal-widget-loader": { register, createBlockSnippetSetter: createBlockSnippetSetter.bind(null, this) }
-        }, this.requireMap)) })
+        const loaderModules = Object.assign({
+            "@oldsquaw-coco-next/plugin-sdk/internal-widget-loader": {
+                register,
+                createBlockSnippetSetter: createBlockSnippetSetter.bind(null, this),
+                getWidgetNameLanguageId: (type: string) => getWidgetNameLanguageId(this.typeToScoped(type)),
+                extendCustomWidgetMessage: (
+                    { type, title }: { type: string, title: string },
+                    localMessages: Record<Language.Language, Record<string, string>>
+                ) => extendCustomWidgetMessage({ type: this.typeToScoped(type), title }, localMessages),
+                addLines: (lines: ILine[], key: string) => addLines(
+                    lines.map(({ lineLabel, text }) => ({ lineLabel: this.idToScoped(lineLabel), text })),
+                    this.typeToScoped(key)
+                ),
+                lineTemplate: ({ widgetType, title, lineId }: { widgetType: string, title: string, lineId: string }) =>
+                    lineTemplate({ widgetType: this.idToScoped(widgetType), title, lineId }),
+                EditorConsole
+            }
+        }, this.requireMap)
+        ;(await sandbox.compile(code)).run({ require: require.bind(null, loaderModules) })
         return [result!, widgetMarkResolve]
     }
 

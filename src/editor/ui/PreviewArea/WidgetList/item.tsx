@@ -370,7 +370,8 @@ const ConfigItem = React.memo(({
         }}
         data-widget-type={type}
       >
-        {Shared_tools.X(icon) ? (
+        {/* [CoCO Next] 修复图标变形问题，并添加对 data 链接的支持 */}
+        {/* Shared_tools.X isUrl(icon) ? (
           isInvisibleWidget ? (
             <img className={styles.icon} src={icon} alt={title} draggable={false} />
           ) : (
@@ -383,6 +384,16 @@ const ConfigItem = React.memo(({
           <span className={styles.icon}>
             <IconFont type={icon} />
           </span>
+        )*/}
+        {/^[a-z,-]+$/.test(icon) ? (
+          <span className={styles.icon}>
+            <IconFont type={icon} />
+          </span>
+        ) : (
+          <div
+            className={styles.widgetImgSmall}
+            style={{ backgroundImage: `url("${icon}")` }}
+          />
         )}
         <span className={styles.title}>{title}</span>
       </div>

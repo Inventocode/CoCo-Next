@@ -30,6 +30,7 @@ export interface IMethodCall {
      */
     key: string
     await?: boolean
+    semicolon?: boolean
     args: IMethodArgument[] | (() => Generator<IMethodArgument, void, boolean>)
 }
 
@@ -100,7 +101,7 @@ export function createBlockSnippetSetter(loader: PluginLoader, type: string, inf
                                     args.push(argument.special === "variable" ? `Coco.getVariableValue(${JSON.stringify(value)})` : JSON.stringify(value))
                                     break
                                 case "value":
-                                    const code = manager.valueToCode(workspaceJson, id, argument.id, manager.ORDER_ATOMIC)
+                                    const code = manager.valueToCode(workspaceJson, id, argument.id, manager.ORDER_COMMA)
                                     if (!code) {
                                         lastExist = false
                                         continue
@@ -122,7 +123,7 @@ export function createBlockSnippetSetter(loader: PluginLoader, type: string, inf
                                     let result
                                     while (!(result = paramsInfo.next(lastExist)).done) {
                                         const paramID = result.value
-                                        const param = manager.valueToCode(workspaceJson, id, paramID, manager.ORDER_ATOMIC)
+                                        const param = manager.valueToCode(workspaceJson, id, paramID, manager.ORDER_COMMA)
                                         if (!param) {
                                             lastExist = false
                                             continue
@@ -135,10 +136,14 @@ export function createBlockSnippetSetter(loader: PluginLoader, type: string, inf
                             }
                             lastExist = true
                         }
-                        if (info.await) {
-                            return [`await CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_NONE]
+                        if (info.semicolon) {
+                            return [`CocoExtension.callInternalLoadersMethod(${args.join(",")});`, manager.ORDER_NONE]
                         } else {
-                            return [`CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_FUNCTION_CALL]
+                            if (info.await) {
+                                return [`await CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_TYPEOF]
+                            } else {
+                                return [`CocoExtension.callInternalLoadersMethod(${args.join(",")})`, manager.ORDER_FUNCTION_CALL]
+                            }
                         }
                 }
             })

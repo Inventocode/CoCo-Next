@@ -68,6 +68,11 @@ export function addLines(lines: ILine[], key: string) {
   }
   lines.forEach(({ lineLabel: id, text }) => {
 
+    // [CoCo Next] 在 Player 中 mainWorkspace 不存在
+    if (Blink.mainWorkspace === undefined) {
+      return
+    }
+
     let wrapperElement = document.getElementById(id)
     if (wrapperElement) {
       return

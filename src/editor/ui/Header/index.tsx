@@ -628,7 +628,9 @@ export const Header = React.memo(({ children }: { children: JSX.Element }) => {
       const file = fileList[0]!
       try {
         const types = await LoadCustomWidget.importCostumeWidgetFromBlob(file, false, loaderName)
-        const title = "previewAreaWidgetTitle" in types ? types.previewAreaWidgetTitle : types.title
+        const title = "previewAreaWidgetTitle" in types ?
+          formatMessage({ id: types.previewAreaWidgetTitle }) :
+          types.title
         dispatch(showCommonToastInfoAction({
           type: "info",
           message: formatMessage({ id: "HeaderDropdown.importExtensionSuccess" }, { title })

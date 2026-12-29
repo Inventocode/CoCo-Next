@@ -1,6 +1,6 @@
 {
   "name": "@oldsquaw-coco-next/plugin-sdk",
-  "version": "1.23.7",
+  "version": "1.23.10",
   "description": "CoCo Next 插件 SDK",
   "author": "Oldsquaw",
   "keywords": [
@@ -24,10 +24,10 @@
       "types": "./dist/types/src/shared/packages/plugin-sdk/src/blink/di.d.ts"
     },
     "./coco-widget-loader": {
-      "types": "./dist/types/src/shared/packages/plugin-sdk/src/widget-loader/coco/index.d.ts"
+      "types": "./dist/types/src/shared/packages/plugin-sdk/src/widget-loader/coco.d.ts"
     },
     "./internal-widget-loader": {
-      "types": "./dist/types/src/shared/packages/plugin-sdk/src/widget-loader/internal/index.d.ts"
+      "types": "./dist/types/src/shared/packages/plugin-sdk/src/widget-loader/internal.d.ts"
     }
   },
   "files": [
@@ -44,5 +44,8 @@
   },
   "peerDependencies": {
     "@types/react": "^16.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
   }
 }

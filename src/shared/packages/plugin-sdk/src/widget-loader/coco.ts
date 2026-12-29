@@ -1,6 +1,6 @@
 import React_0 from "react"
 
-import * as types from "../../../../../widget/custom/types"
+import * as types from "../../../../widget/custom/types"
 
 export interface ICoCoWidgetLoader {
     run(
@@ -17,4 +17,4 @@ export type CoCoWidgetLoaderConstructor = new (code: string) => ICoCoWidgetLoade
 
 export declare function register(loader: CoCoWidgetLoaderConstructor): void
 
-export * from "../../../../../widget/custom/types"
+export * from "../../../../widget/custom/types"
