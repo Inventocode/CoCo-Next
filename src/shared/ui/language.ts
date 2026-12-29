@@ -6,7 +6,6 @@
 
 export { locale as b }
 export { messages as e }
-export { f as a }
 export { format as c }
 export { g as f }
 export { _ as d }
@@ -1071,22 +1070,25 @@ export const messages: Record<Language, Record<string, string>> = {
   "zh-CN": u
 }
 
-function f(e) {
-  for (var t in e) if (messages[t]) {
-    Object.assign(messages[t], e[t])
+export function extend(newMessages: Record<Language, Record<string, string>>) {
+  for (const language in newMessages) {
+    if (messages[language as Language]) {
+      Object.assign(messages[language as Language], newMessages[language as Language])
+    }
   }
 }
-var h = createIntl({
+
+const intl = createIntl({
   locale,
   messages: messages[locale]
 })
 
-export function format(language: Language, key: string, args?: Record<string, string>): string {
-  let result: string = messages[language]?.[key] || messages[locale]?.[key]
+export function format(language: Language, key: string, args?: Record<string, string>): string | undefined {
+  let result = messages[language]?.[key] || messages[locale]?.[key]
   if (typeof result === "string" && args) {
     result = result.replace(/{([^}]*)}/g, (__substring, key): string => {
       let value: string | undefined = args[key]
-      return undefined === value ? "" : value
+      return value === undefined ? "" : value
     })
   }
   return result
@@ -1098,7 +1100,7 @@ function g(e, t, n) {
 }
 function _(e, t) {
   t = t || {}
-  return h.formatMessage({
+  return intl.formatMessage({
     id: e
   }, Module_6.a(Module_6.a({}, t), {}, {
     p: function () {
@@ -1121,4 +1123,3 @@ function _(e, t) {
     }
   }))
 }
-export default f
