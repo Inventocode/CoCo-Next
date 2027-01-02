@@ -9,12 +9,5 @@
                 }
             ]
         }
-    ],
-    "redirects": [
-        {
-            "source": "/proxy/",
-            "destination": "/proxy",
-            "statusCode": 302
-        }
     ]
 }
