@@ -10,10 +10,11 @@
             ]
         }
     ],
-    "rewrites": [
+    "redirects": [
         {
             "source": "/proxy/",
-            "destination": "/proxy"
+            "destination": "/proxy",
+            "statusCode": 302
         }
     ]
 }
