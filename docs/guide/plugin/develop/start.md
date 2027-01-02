@@ -37,8 +37,10 @@ npm run start
 启动后会产生类似于下面的输出：
 
 ```
-npm notice run @oldsquaw-coco-next/plugin-template@1.0.0 start
-npm notice run rspack serve --config rspack.config.js
+
+> @oldsquaw-coco-next/plugin-template@1.0.0 start
+> rspack serve --config rspack.config.js
+
   ➜  Local:    http://localhost:8080/
   ➜  Network:  http://10.42.0.1:8080/
 

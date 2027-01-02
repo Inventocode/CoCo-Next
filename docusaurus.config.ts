@@ -143,6 +143,9 @@ const config: Config = {
       ],
       copyright: `CoCo Next 文档遵循 署名—非商业性使用 4.0 协议国际版。使用 Docusaurus 构建于 ${new Date().toUTCString()}。`,
     },
+    tableOfContents: {
+      maxHeadingLevel: 6
+    },
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
