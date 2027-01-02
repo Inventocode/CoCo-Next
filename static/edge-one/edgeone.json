@@ -10,8 +10,10 @@
             ]
         }
     ],
-    "rewrites": {
-        "source": "/proxy/",
-        "destination": "/proxy"
-    }
+    "rewrites": [
+        {
+            "source": "/proxy/",
+            "destination": "/proxy"
+        }
+    ]
 }
