@@ -105,7 +105,7 @@ function rewriteURL(url: URL): URL {
         if (/wss?:/.test(url.protocol)) {
             return new URL(url.protocol + "//ws.next.slightning.site/" + url.href.replace(/wss?:\/\//, ""))
         }
-        const newURL = new URL(url.protocol + "//next.slightning.site/proxy/")
+        const newURL = new URL(url.protocol + "//next.slightning.site/proxy")
         newURL.searchParams.set("__proxy_url__", url.href)
         return newURL
     }
